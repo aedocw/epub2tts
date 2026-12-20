@@ -543,6 +543,11 @@ class EpubToAudiobook:
 
         #We copy the html tree before modifining it
         soup = copy.deepcopy(soup)
+        if element_id is not None:
+            start = soup.find(id=element_id)
+            for preceding in list(start.previous_siblings):
+                preceding.extract()
+
         if self.skiplinks:
             # Remove everything that is an href
             for a in soup.findAll("a", href=True):
@@ -649,7 +654,7 @@ class EpubToAudiobook:
                     if part['chapter_file'] not in chaper_file_index:
                         chaper_file_index[part['chapter_file']] =  BeautifulSoup(self.book.get_item_with_href(part['chapter_file']).get_content(), "html.parser")
                     chapter_text = self.chap2text(chaper_file_index[part['chapter_file']], part['chapter_id'], part['chapter_end_id'])
-                    self.chapters.append((chapter_text, part['chapter_desc']))
+                    self.chapters.append((chapter_text, part['chapter_desc'], part['chapter_id'] is not None))
 
         #if there was no ncx file we asume the one file per chaper style of epub
         if len(chaper_file_index) == 0:
@@ -658,16 +663,16 @@ class EpubToAudiobook:
         if one_chapter_per_file:
             for item in self.book.get_items():
                 if item.get_type() == ebooklib.ITEM_DOCUMENT:
-                    self.chapters.append((self.chap2text(item.get_content()), None))
+                    self.chapters.append((self.chap2text(item.get_content()), None, False))
 
         for i in range(len(self.chapters)):
-            text, header = self.chapters[i]
+            text, header, starts_at_anchor = self.chapters[i]
 
             if not self.skip_cleanup:
                 text = self.prep_text(text)
 
-            if len(text) < 150:
-                # too short to bother with
+            if len(text) < 150 and not (starts_at_anchor and text.strip()):
+                # too short to bother with, unless it is a TOC section inside a shared file
                 continue
             if header is not None:
                 print(f"Part: {header}")
