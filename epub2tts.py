@@ -543,6 +543,11 @@ class EpubToAudiobook:
 
         #We copy the html tree before modifining it
         soup = copy.deepcopy(soup)
+        if element_id is not None:
+            start = soup.find(id=element_id)
+            for preceding in list(start.previous_siblings):
+                preceding.extract()
+
         if self.skiplinks:
             # Remove everything that is an href
             for a in soup.findAll("a", href=True):
