@@ -4,6 +4,7 @@ import asyncio
 import pickle
 from datetime import timedelta
 import os
+import posixpath
 import copy
 os.environ["PYTORCH_ENABLE_MPS_FALLBACK"]="1"
 import pkg_resources
@@ -614,6 +615,25 @@ class EpubToAudiobook:
         pattern = r'\s*\d+\.\s.*$'  # Matches lines starting with numbers followed by a dot and whitespace
         return re.sub(pattern, '', text, flags=re.MULTILINE)
 
+    def spine_files_outside_toc(self, part_list):
+        """Map the index of a TOC part to the spine documents that follow it
+        in reading order but are not referenced by any TOC entry."""
+        toc_files = [posixpath.normpath(part['chapter_file']) for part in part_list]
+        extra_files = {}
+        owner = None
+        for idref, linear in self.book.spine:
+            item = self.book.get_item_with_id(idref)
+            if (item is None or item.get_type() != ebooklib.ITEM_DOCUMENT
+                    or isinstance(item, epub.EpubNav) or linear == "no"):
+                continue
+            name = posixpath.normpath(item.get_name())
+            if name in toc_files:
+                #the last TOC part that starts in this file takes what follows it
+                owner = len(toc_files) - 1 - toc_files[::-1].index(name)
+            elif owner is not None:
+                extra_files.setdefault(owner, []).append(item)
+        return extra_files
+
     def get_chapters_epub(self, speaker):
 
         self.author = self.book.get_metadata("DC", "creator")[0][0]
@@ -649,11 +669,20 @@ class EpubToAudiobook:
                     part_list.append({'chapter_desc': chapter_desc, 'chapter_file': chapter_file, 'chapter_id': chapter_id, 'chapter_end_id': None})
 
 
+                #files in the reading order (spine) that the TOC does not point to,
+                #such as a chapter split over several files, belong to the last
+                #TOC part before them
+                extra_files = self.spine_files_outside_toc(part_list)
+
                 #extract part text from start to end
                 for i, part in enumerate(part_list):
                     if part['chapter_file'] not in chaper_file_index:
                         chaper_file_index[part['chapter_file']] =  BeautifulSoup(self.book.get_item_with_href(part['chapter_file']).get_content(), "html.parser")
                     chapter_text = self.chap2text(chaper_file_index[part['chapter_file']], part['chapter_id'], part['chapter_end_id'])
+                    for extra_item in extra_files.get(i, []):
+                        extra_text = self.chap2text(extra_item.get_content())
+                        if extra_text:
+                            chapter_text = chapter_text + "\n" + extra_text if chapter_text else extra_text
                     self.chapters.append((chapter_text, part['chapter_desc'], part['chapter_id'] is not None))
 
         #if there was no ncx file we asume the one file per chaper style of epub
