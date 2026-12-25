@@ -558,18 +558,18 @@ class EpubToAudiobook:
             if not any(char.isalpha() for char in a.text):
                 a.extract()
 
-        for elm in soup.findAll("[epub:type]"):
-            elm_epub_type = elm.get('epub:type')
-            if elm_epub_type is not None and elm_epub_type in skip_epub_types: #Dont read the page numbers or annotations
-                elm.extract()
-
-
         #remove all elements after the end element(if we have a end element)
         remove = False
         for elm in soup.find_all(True):
             if not remove and end_element_id is not None and elm.get('id') == end_element_id:
                 remove = True
             if remove:
+                elm.extract()
+
+        #done after the end element search, as the end element can be a page break
+        for elm in soup.find_all(attrs={"epub:type": True}):
+            #epub:type can hold several space separated values
+            if any(epub_type in skip_epub_types for epub_type in elm["epub:type"].split()): #Dont read the page numbers or annotations
                 elm.extract()
 
         #TODO: render the HTML using a real HTML renderer
