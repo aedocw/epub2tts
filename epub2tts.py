@@ -494,6 +494,7 @@ class EpubToAudiobook:
         with open(self.ffmetadatafile, "w", encoding='utf8') as file:
             file.write(";FFMETADATA1\n")
             file.write(f"ARTIST={self.author}\n")
+            file.write(f"TITLE={self.title}\n")
             file.write(f"ALBUM={self.title}\n")
             file.write("DESCRIPTION=Made with https://github.com/aedocw/epub2tts\n")
             for file_name in files:
