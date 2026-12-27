@@ -16,6 +16,7 @@ import time
 import warnings
 import zipfile
 from pathlib import Path
+from urllib.parse import unquote
 from kokoro import KPipeline
 import numpy as np
 
@@ -616,6 +617,14 @@ class EpubToAudiobook:
         pattern = r'\s*\d+\.\s.*$'  # Matches lines starting with numbers followed by a dot and whitespace
         return re.sub(pattern, '', text, flags=re.MULTILINE)
 
+    def get_item_with_path(self, path):
+        """Like book.get_item_with_href, but compares normalized paths."""
+        path = posixpath.normpath(path)
+        for item in self.book.get_items():
+            if posixpath.normpath(item.get_name()) == path:
+                return item
+        return None
+
     def spine_files_outside_toc(self, part_list):
         """Map the index of a TOC part to the spine documents that follow it
         in reading order but are not referenced by any TOC entry."""
@@ -664,7 +673,12 @@ class EpubToAudiobook:
                     else:
                        chapter_file, chapter_id = chapter_location, None
 
-                    chapter_file = relative_file_dir+chapter_file
+                    #NCX hrefs are URL-encoded and relative to the NCX file, while
+                    #ebooklib names items by their decoded, normalized path
+                    #(e.g. "Text/Chapter%201.xhtml" or "../Text/ch01.xhtml")
+                    chapter_file = posixpath.normpath(relative_file_dir+unquote(chapter_file))
+                    if chapter_id is not None:
+                        chapter_id = unquote(chapter_id)
                     if len(part_list) != 0 and part_list[len(part_list)-1]['chapter_file'] == chapter_file:
                         part_list[len(part_list)-1]['chapter_end_id'] = chapter_id
                     part_list.append({'chapter_desc': chapter_desc, 'chapter_file': chapter_file, 'chapter_id': chapter_id, 'chapter_end_id': None})
@@ -678,7 +692,7 @@ class EpubToAudiobook:
                 #extract part text from start to end
                 for i, part in enumerate(part_list):
                     if part['chapter_file'] not in chaper_file_index:
-                        chaper_file_index[part['chapter_file']] =  BeautifulSoup(self.book.get_item_with_href(part['chapter_file']).get_content(), "html.parser")
+                        chaper_file_index[part['chapter_file']] =  BeautifulSoup(self.get_item_with_path(part['chapter_file']).get_content(), "html.parser")
                     chapter_text = self.chap2text(chaper_file_index[part['chapter_file']], part['chapter_id'], part['chapter_end_id'])
                     for extra_item in extra_files.get(i, []):
                         extra_text = self.chap2text(extra_item.get_content())
