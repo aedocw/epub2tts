@@ -646,8 +646,13 @@ class EpubToAudiobook:
 
     def get_chapters_epub(self, speaker):
 
-        self.author = self.book.get_metadata("DC", "creator")[0][0]
-        self.title = self.book.get_metadata("DC", "title")[0][0]
+        #keep the defaults ("Unknown", file name) if the EPUB has no creator or title
+        creators = self.book.get_metadata("DC", "creator")
+        if creators and creators[0][0]:
+            self.author = creators[0][0]
+        titles = self.book.get_metadata("DC", "title")
+        if titles and titles[0][0]:
+            self.title = titles[0][0]
 
         one_chapter_per_file = False
         chaper_file_index = {}
