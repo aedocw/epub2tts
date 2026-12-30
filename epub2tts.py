@@ -1037,7 +1037,7 @@ class EpubToAudiobook:
             if os.path.isfile(filename):
                 files2.append(filename)
         files = files2
-        outputm4a = self.output_filename.replace("m4b", "m4a")
+        m4b_filename = self.output_filename
         filelist = "filelist.txt"
         with open(filelist, "w") as f:
             for filename in files:
@@ -1069,6 +1069,10 @@ class EpubToAudiobook:
                     chapter_ofset += end_ms
 
         for i in self.audioformat:
+            #start from the m4b names for every format, so earlier formats
+            #in the list don't change the file names used by later ones
+            self.output_filename = m4b_filename
+            outputm4a = m4b_filename.replace("m4b", "m4a")
             if i == "wav":
                 outputm4a = outputm4a.replace(".m4a", "_without_metadata.wav")
                 self.output_filename = self.output_filename.replace(".m4b", ".wav")
