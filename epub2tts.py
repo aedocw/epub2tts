@@ -147,7 +147,7 @@ class Kokoro_TTS(Text2WaveFile):
             raise Exception('no speeker configured')
         self.config = config
         self.speaker = self.config['speaker'].lower()
-        self.speed = 1.3
+        self.speed = self.config.get('speed', 1.3)
         self.pipeline = KPipeline(lang_code=self.speaker[0])
 
     def proccess_text(self, text, wave_file_name):
@@ -1005,6 +1005,7 @@ class EpubToAudiobook:
                 elif engine == "kokoro":
                     config['engine_cl'] = Kokoro_TTS
                     config['minratio'] = 0
+                    config['speed'] = self.speed
 
                 elif engine == "tts":
                     config['engine_cl'] = org_TTS
