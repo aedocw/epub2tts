@@ -710,8 +710,10 @@ class EpubToAudiobook:
             one_chapter_per_file = True
 
         if one_chapter_per_file:
-            for item in self.book.get_items():
-                if item.get_type() == ebooklib.ITEM_DOCUMENT:
+            #read the files in reading order (spine), not manifest order
+            for idref, linear in self.book.spine:
+                item = self.book.get_item_with_id(idref)
+                if item is not None and item.get_type() == ebooklib.ITEM_DOCUMENT:
                     self.chapters.append((self.chap2text(item.get_content()), None, False))
 
         for i in range(len(self.chapters)):
