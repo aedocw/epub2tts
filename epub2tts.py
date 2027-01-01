@@ -771,13 +771,24 @@ class EpubToAudiobook:
                 print(f"Section names: {self.section_names}") if self.debug else None
             sections = re.split(r"\n(?=#\s)", text)
             sections = [section.strip() for section in sections if section.strip()]
+            section_names, section_speakers = self.section_names, self.section_speakers
+            self.section_names, self.section_speakers = [], []
             for i, section in enumerate(sections):
                 lines = section.splitlines()
                 section = "\n".join(lines[1:])
+                # a heading with nothing to read under it, like "# Part One"
+                # right before "# Chapter 1", would make an empty chapter
+                # (with --sayparts the heading itself is read)
+                to_read = section_names[i] + "\n" + section if self.sayparts else section
+                if not any(char.isalnum() for char in to_read):
+                    print(f"Skipping empty section: {section_names[i]}")
+                    continue
                 self.chapters_to_read.append(section.strip())
+                self.section_names.append(section_names[i])
+                self.section_speakers.append(section_speakers[i])
                 print(f"Part: {len(self.chapters_to_read)}")
-                print(f"{self.section_names[i]}")
-                print(f"Speaker: {self.section_speakers[i]}")
+                print(f"{self.section_names[-1]}")
+                print(f"Speaker: {self.section_speakers[-1]}")
                 print(str(self.chapters_to_read[-1])[:256])
         else:
             self.section_speakers.append(speaker)
