@@ -845,7 +845,10 @@ class EpubToAudiobook:
                     print("No cover image found.")
                     return None
                 cover_href = cover_item[0].get("href")
-                cover_path = os.path.join(os.path.dirname(rootfile_path), cover_href)
+                #paths inside the zip always use "/", and hrefs are URL-encoded
+                #and relative to the OPF file (e.g. "../Images/cover%201.jpg")
+                cover_path = posixpath.normpath(posixpath.join(
+                    posixpath.dirname(rootfile_path), unquote(cover_href)))
 
                 return z.open(cover_path)
         except:
